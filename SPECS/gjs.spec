@@ -1,6 +1,6 @@
 Name:          gjs
 Version:       1.36.1
-Release:       1%{?dist}
+Release:       2%{?dist}
 Summary:       Javascript Bindings for GNOME
 
 Group:         System Environment/Libraries
@@ -77,6 +77,10 @@ find %{buildroot} -name '*.la' -exec rm -f {} ';'
 %{_libdir}/*.so
 
 %changelog
+* Tue Mar 18 2014 Colin Walters <walters@redhat> - 1.36.1-2
+- Revert previous attempts to build 1.37.1, just go back to 1.36.1-2
+- Resolves: #1070805
+
 * Mon Apr 29 2013 Kalev Lember <kalevlember@gmail.com> - 1.36.1-1
 - Update to 1.36.1
 
