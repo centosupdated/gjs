@@ -1,6 +1,8 @@
+%global gobject_introspection_version 1.41.4
+
 Name:          gjs
-Version:       1.36.1
-Release:       2%{?dist}
+Version:       1.42.0
+Release:       1%{?dist}
 Summary:       Javascript Bindings for GNOME
 
 Group:         System Environment/Libraries
@@ -11,17 +13,20 @@ Group:         System Environment/Libraries
 License:       MIT and (MPLv1.1 or GPLv2+ or LGPLv2+)
 URL:           http://live.gnome.org/Gjs/
 #VCS:          git://git.gnome.org/gjs
-Source0:       http://download.gnome.org/sources/%{name}/1.36/%{name}-%{version}.tar.xz
+Source0:       http://download.gnome.org/sources/%{name}/1.42/%{name}-%{version}.tar.xz
 
-BuildRequires: js-devel
+BuildRequires: mozjs24-devel
 BuildRequires: cairo-gobject-devel
-BuildRequires: gobject-introspection-devel >= 1.31.22
+BuildRequires: gobject-introspection-devel >= %{gobject_introspection_version}
 BuildRequires: readline-devel
 BuildRequires: dbus-glib-devel
+BuildRequires: gtk3-devel
 BuildRequires: intltool
 BuildRequires: pkgconfig
 # Bootstrap requirements
 BuildRequires: gtk-doc gnome-common
+
+Requires: gobject-introspection%{?_isa} >= %{gobject_introspection_version}
 
 %description
 Gjs allows using GNOME libraries from Javascript. It's based on the
@@ -31,16 +36,13 @@ framework.
 %package devel
 Summary: Development package for %{name}
 Group: Development/Libraries
-Requires: %{name} = %{version}-%{release}
-Requires: pkgconfig
+Requires: %{name}%{?_isa} = %{version}-%{release}
 
 %description devel
 Files for development with %{name}.
 
 %prep
 %setup -q
-
-rm -f configure
 
 %build
 (if ! test -x configure; then NOCONFIGURE=1 ./autogen.sh; fi;
@@ -67,7 +69,6 @@ find %{buildroot} -name '*.la' -exec rm -f {} ';'
 %{_bindir}/gjs-console
 %{_libdir}/*.so.*
 %{_libdir}/gjs
-%{_datadir}/gjs-1.0
 
 %files devel
 %doc examples/*
@@ -77,6 +78,10 @@ find %{buildroot} -name '*.la' -exec rm -f {} ';'
 %{_libdir}/*.so
 
 %changelog
+* Thu Mar 19 2015 Richard Hughes <rhughes@redhat.com> - 1.42.0-1
+- Update to 1.42.0
+- Resolves: #1174518
+
 * Tue Mar 18 2014 Colin Walters <walters@redhat> - 1.36.1-2
 - Revert previous attempts to build 1.37.1, just go back to 1.36.1-2
 - Resolves: #1070805
