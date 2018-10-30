@@ -2,60 +2,22 @@
 %global gobject_introspection_version 1.41.4
 %global gtk3_version 3.20
 
-%global bundled_mozjs 1
-
-%if 0%{?bundled_mozjs}
-%global mozjs_major 52
-%global mozjs_version 52.6.0
-
-# Big endian platforms
-%ifarch ppc ppc64 s390 s390x
-%define big_endian 1
-%endif
-%endif
-
 Name:          gjs
-Version:       1.50.4
-Release:       4%{?dist}
+Version:       1.52.3
+Release:       1%{?dist}
 Summary:       Javascript Bindings for GNOME
 
 # The following files contain code from Mozilla which
 # is triple licensed under MPL1.1/LGPLv2+/GPLv2+:
 # The console module (modules/console.c)
 # Stack printer (gjs/stack.c)
-%if 0%{?bundled_mozjs}
-License:       MIT and (MPLv1.1 or GPLv2+ or LGPLv2+) and MPLv2.0 and MPLv1.1 and BSD and GPLv2+ and GPLv3+ and LGPLv2.1 and LGPLv2.1+ and AFL and ASL 2.0
-%else
 License:       MIT and (MPLv1.1 or GPLv2+ or LGPLv2+)
-%endif
 URL:           https://wiki.gnome.org/Projects/Gjs
-Source0:       https://download.gnome.org/sources/%{name}/1.50/%{name}-%{version}.tar.xz
-
-%if 0%{?bundled_mozjs}
-Source1:       https://ftp.mozilla.org/pub/firefox/releases/%{mozjs_version}esr/source/firefox-%{mozjs_version}esr.source.tar.xz
-Provides:      bundled(mozjs) = %{mozjs_version}
-
-# https://bugzilla.redhat.com/show_bug.cgi?id=1510876
-Patch0001:     gjs-mozjs-dont-export-abort.patch
-
-# Patches from Debian mozjs52_52.3.1-4.debian.tar.xz:
-Patch0002:     copy-headers.patch
+Source0:       https://download.gnome.org/sources/%{name}/1.52/%{name}-%{version}.tar.xz
 
 # Downstream RHEL patches
-Patch0003:     disable-extra-threads.patch
+Patch0001:     0001-Revert-js-Convert-scripts-to-UTF-16-before-evaluatin.patch
 Patch0004:     disable-destoyed-object-criticals.patch
-
-# Patches from https://github.com/ptomato/mozjs / Debian mozjs52_52.3.1-4.debian.tar.xz
-Patch0101:     disable-mozglue.patch
-Patch0104:     include-configure-script.patch
-
-# Patches from Fedora firefox package:
-Patch18:       xulrunner-24.0-jemalloc-ppc.patch
-Patch19:       xulrunner-24.0-s390-inlines.patch
-Patch26:       build-icu-big-endian.patch
-Patch36:       build-missing-xlocale-h.patch
-Patch304:      mozilla-1253216.patch
-%endif
 
 BuildRequires: cairo-gobject-devel
 BuildRequires: chrpath
@@ -65,31 +27,15 @@ BuildRequires: dbus-glib-devel
 BuildRequires: gettext
 BuildRequires: glib2-devel >= %{glib2_version}
 BuildRequires: gtk3-devel >= %{gtk3_version}
-%if 0%{?bundled_mozjs}
-BuildRequires: autoconf213
-BuildRequires: perl-devel
-BuildRequires: pkgconfig(libffi)
-BuildRequires: pkgconfig(zlib)
-BuildRequires: python2-devel
-BuildRequires: readline-devel
-BuildRequires: /usr/bin/zip
-%else
 BuildRequires: mozjs52-devel
-%endif
 BuildRequires: pkgconfig
 
 Requires: glib2%{?_isa} >= %{glib2_version}
 Requires: gobject-introspection%{?_isa} >= %{gobject_introspection_version}
 Requires: gtk3%{?_isa} >= %{gtk3_version}
 
-%if 0%{?bundled_mozjs}
-# Firefox does not allow to build with system version of jemalloc
-Provides: bundled(jemalloc) = 4.3.1
-
-# Make sure we don't add requires/provides for private libraries
+# Filter provides for private libraries
 %global __provides_exclude_from ^%{_libdir}/gjs/
-%global __requires_exclude ^libmozjs-%{mozjs_major}\\.so.*
-%endif
 
 %description
 Gjs allows using GNOME libraries from Javascript. It's based on the
@@ -112,106 +58,14 @@ The gjs-tests package contains tests that can be used to verify
 the functionality of the installed gjs package.
 
 %prep
-%setup -q
-
-%if 0%{?bundled_mozjs}
-# Extract mozjs archive
-tar -xf %{S:1}
-
-# Apply mozjs patches
-pushd firefox-%{mozjs_version}esr
-%patch0001 -p1
-%patch0002 -p1
-%patch0003 -p1
-
-%patch0101 -p1
-%patch0104 -p1
-
-%patch18 -p1 -b .jemalloc-ppc
-%patch19 -p2 -b .s390-inlines
-
-# Patch for big endian platforms only
-%if 0%{?big_endian}
-%patch26 -p1 -b .icu
-%patch36 -p2 -b .xlocale
-%endif
-
-%patch304 -p1 -b .1253216
-
-# Remove zlib directory (to be sure using system version)
-rm -rf modules/zlib
-popd
-
-%patch0004 -p1 -b .debug
-%endif
+%autosetup -p1
 
 %build
-%if 0%{?bundled_mozjs}
-pushd firefox-%{mozjs_version}esr/js/src
-# Disable null pointer gcc6 optimization in gcc6 (rhbz#1328045)
-export CFLAGS="%{optflags} -fno-tree-vrp -fno-strict-aliasing -fno-delete-null-pointer-checks"
-export CXXFLAGS=$CFLAGS
-LINKFLAGS="%{?__global_ldflags}"
-export PYTHON=/usr/bin/python2
-
-autoconf-2.13
-%configure \
-  --without-system-icu \
-  --enable-posix-nspr-emulation \
-  --with-system-zlib \
-  --enable-tests \
-  --disable-strip \
-  --with-intl-api \
-  --enable-readline \
-  --enable-shared-js \
-  --disable-optimize \
-  --enable-pie \
-%ifarch s390 s390x
-  --disable-jemalloc \
-%endif
-%ifarch %{arm} aarch64 ppc ppc64 ppc64le
-  --disable-ion
-%endif
-
-%if 0%{?big_endian}
-echo "Generate big endian version of config/external/icu/data/icud58l.dat"
-pushd ../..
-  ./mach python intl/icu_sources_data.py .
-  ls -l config/external/icu/data
-  rm -f config/external/icu/data/icudt*l.dat
-popd
-%endif
-
-%make_build
-popd
-
-cat > mozjs-%{mozjs_major}.pc << EOF
-Name: SpiderMonkey %{mozjs_version}
-Description: The Mozilla library for JavaScript
-Version: %{mozjs_version}
-
-Libs: -L`pwd`/firefox-%{mozjs_version}esr/js/src/dist/sdk/lib -Wl,-rpath=%{_libdir}/gjs -lmozjs-%{mozjs_major}
-Cflags: -include `pwd`/firefox-%{mozjs_version}esr/js/src/dist/include/js/RequiredDefines.h -I`pwd`/firefox-%{mozjs_version}esr/js/src/dist/include
-EOF
-%endif
-
-%if 0%{?bundled_mozjs}
-export PKG_CONFIG_PATH=`pwd`
-export LD_LIBRARY_PATH=`pwd`/firefox-%{mozjs_version}esr/js/src/dist/sdk/lib
-export LDFLAGS="%{?__global_ldflags} -Wl,--as-needed"
-%endif
 %configure --disable-static --enable-installed-tests --without-dbus-tests
 
 make %{?_smp_mflags} V=1
-%if 0%{?bundled_mozjs}
-sed -i -e 's/ mozjs-%{mozjs_major}//g' gjs-1.0.pc
-%endif
 
 %install
-%if 0%{?bundled_mozjs}
-mkdir -p %{buildroot}%{_libdir}/gjs
-cp -a firefox-%{mozjs_version}esr/js/src/js/src/libmozjs-%{mozjs_major}.so %{buildroot}%{_libdir}/gjs/
-%endif
 %make_install
 
 # Remove lib64 rpaths
@@ -221,23 +75,6 @@ chrpath --delete %{buildroot}%{_libexecdir}/gjs/installed-tests/minijasmine
 find %{buildroot} -name '*.la' -exec rm -f {} ';'
 
 %check
-%if 0%{?bundled_mozjs}
-pushd firefox-%{mozjs_version}esr/js/src
-# Run SpiderMonkey tests
-%ifarch %{ix86} x86_64 %{arm} aarch64
-tests/jstests.py -d -s -t 1800 --no-progress ../../js/src/js/src/shell/js
-%else
-tests/jstests.py -d -s -t 1800 --no-progress ../../js/src/js/src/shell/js || :
-%endif
-
-# Run basic JIT tests
-%ifarch %{ix86} x86_64 %{arm} aarch64
-jit-test/jit_test.py -s -t 1800 --no-progress ../../js/src/js/src/shell/js basic
-%else
-jit-test/jit_test.py -s -t 1800 --no-progress ../../js/src/js/src/shell/js basic || :
-%endif
-popd
-%endif
 #make check
 
 %post -p /sbin/ldconfig
@@ -257,12 +94,20 @@ popd
 %{_includedir}/gjs-1.0
 %{_libdir}/pkgconfig/gjs-1.0.pc
 %{_libdir}/*.so
+%dir %{_datadir}/gjs-1.0
+%{_datadir}/gjs-1.0/lsan/
+%{_datadir}/gjs-1.0/valgrind/
 
 %files tests
 %{_libexecdir}/gjs/installed-tests
 %{_datadir}/installed-tests
 
 %changelog
+* Tue May 08 2018 Kalev Lember <klember@redhat.com> - 1.52.3-1
+- Update to 1.52.3
+- Switch to building against system mozjs52
+- Resolves: #1567325
+
 * Fri Feb 16 2018 Kalev Lember <klember@redhat.com> - 1.50.4-4
 - Avoid emitting critical warnings for finalized objects
   Resolves: #1546059
