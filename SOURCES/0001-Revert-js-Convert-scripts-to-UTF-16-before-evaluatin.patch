@@ -1,4 +1,4 @@
-From 6a194ae2b4479fefb803fc38a2ccad3ebc766440 Mon Sep 17 00:00:00 2001
+From a48732850420859b218c04b280a2f6c412525f0b Mon Sep 17 00:00:00 2001
 From: Kalev Lember <klember@redhat.com>
 Date: Tue, 15 May 2018 21:14:16 +0200
 Subject: [PATCH] Revert "js: Convert scripts to UTF-16 before evaluating"
@@ -9,25 +9,101 @@ the requirement.
 
 This reverts commit bc36f39ff09629e1b4c5c54f334028d2b2f8c545.
 ---
- gjs/jsapi-util.cpp | 15 ++++++---------
+ gjs/jsapi-util.cpp | 14 ++++++--------
  gjs/module.cpp     | 15 ++++++---------
- 2 files changed, 12 insertions(+), 18 deletions(-)
+ 2 files changed, 12 insertions(+), 17 deletions(-)
 
 diff --git a/gjs/jsapi-util.cpp b/gjs/jsapi-util.cpp
-index 322a41b..6033dff 100644
+index ed3e6492..8b686048 100644
 --- a/gjs/jsapi-util.cpp
 +++ b/gjs/jsapi-util.cpp
-@@ -24,9 +24,6 @@
+@@ -1,58 +1,56 @@
+ /* -*- mode: C++; c-basic-offset: 4; indent-tabs-mode: nil; -*- */
+ /*
+  * Copyright (c) 2008  litl, LLC
+  * Copyright (c) 2009 Red Hat, Inc.
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a copy
+  * of this software and associated documentation files (the "Software"), to
+  * deal in the Software without restriction, including without limitation the
+  * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  * sell copies of the Software, and to permit persons to whom the Software is
+  * furnished to do so, subject to the following conditions:
+  *
+  * The above copyright notice and this permission notice shall be included in
+  * all copies or substantial portions of the Software.
+  *
+  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  * IN THE SOFTWARE.
+  */
  
  #include <config.h>
  
 -#include <codecvt>
 -#include <locale>
--
+ #include "jsapi-wrapper.h"
+ #include <js/GCAPI.h>
+ 
  #include <util/log.h>
  #include <util/glib.h>
  #include <util/misc.h>
-@@ -851,19 +848,19 @@ gjs_eval_with_scope(JSContext             *context,
+ #include <util/error.h>
+ 
+ #include "jsapi-class.h"
+ #include "jsapi-util.h"
+ #include "context-private.h"
+ #include <gi/boxed.h>
+ 
+ #include <string.h>
+ #include <math.h>
+ 
+ GQuark
+ gjs_util_error_quark (void)
+ {
+     return g_quark_from_static_string ("gjs-util-error-quark");
+ }
+ 
+ bool
+ gjs_object_get_property(JSContext             *cx,
+                         JS::HandleObject       obj,
+                         GjsConstString         property_name,
+                         JS::MutableHandleValue value_p)
+ {
+     return JS_GetPropertyById(cx, obj,
+                               gjs_context_get_const_string(cx, property_name),
+@@ -826,58 +824,58 @@ gjs_strip_unix_shebang(const char  *script,
+ bool
+ gjs_eval_with_scope(JSContext             *context,
+                     JS::HandleObject       object,
+                     const char            *script,
+                     ssize_t                script_len,
+                     const char            *filename,
+                     JS::MutableHandleValue retval)
+ {
+     int start_line_number = 1;
+     JSAutoRequest ar(context);
+     size_t real_len = script_len;
+ 
+     if (script_len < 0)
+         real_len = strlen(script);
+ 
+     script = gjs_strip_unix_shebang(script,
+                                     &real_len,
+                                     &start_line_number);
+ 
+     /* log and clear exception if it's set (should not be, normally...) */
+     if (JS_IsExceptionPending(context)) {
+         g_warning("gjs_eval_in_scope called with a pending exception");
+         return false;
+     }
+ 
+     JS::RootedObject eval_obj(context, object);
+     if (!eval_obj)
          eval_obj = JS_NewPlainObject(context);
  
      JS::CompileOptions options(context);
@@ -53,11 +129,43 @@ index 322a41b..6033dff 100644
          return false;
  
      gjs_schedule_gc_if_needed(context);
+ 
+     if (JS_IsExceptionPending(context)) {
+         g_warning("EvaluateScript returned true but exception was pending; "
+                   "did somebody call gjs_throw() without returning false?");
+         return false;
+     }
+ 
+     gjs_debug(GJS_DEBUG_CONTEXT,
+               "Script evaluation succeeded");
+ 
+     return true;
+ }
 diff --git a/gjs/module.cpp b/gjs/module.cpp
-index cc6657a..4b8bd40 100644
+index cc6657a7..4b8bd40c 100644
 --- a/gjs/module.cpp
 +++ b/gjs/module.cpp
-@@ -21,9 +21,6 @@
+@@ -1,56 +1,53 @@
+ /* -*- mode: C++; c-basic-offset: 4; indent-tabs-mode: nil; -*- */
+ /*
+  * Copyright (c) 2017  Philip Chimento <philip.chimento@gmail.com>
+  *
+  * Permission is hereby granted, free of charge, to any person obtaining a copy
+  * of this software and associated documentation files (the "Software"), to
+  * deal in the Software without restriction, including without limitation the
+  * rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  * sell copies of the Software, and to permit persons to whom the Software is
+  * furnished to do so, subject to the following conditions:
+  *
+  * The above copyright notice and this permission notice shall be included in
+  * all copies or substantial portions of the Software.
+  *
+  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
   * IN THE SOFTWARE.
   */
  
@@ -67,7 +175,61 @@ index cc6657a..4b8bd40 100644
  #include <gio/gio.h>
  
  #include "jsapi-util.h"
-@@ -89,20 +86,20 @@ class GjsModule {
+ #include "jsapi-wrapper.h"
+ #include "module.h"
+ #include "util/log.h"
+ 
+ class GjsModule {
+     char *m_name;
+ 
+     GjsModule(const char *name)
+     {
+         m_name = g_strdup(name);
+     }
+ 
+     ~GjsModule()
+     {
+         g_free(m_name);
+     }
+ 
+     /* Private data accessors */
+ 
+     static inline GjsModule *
+     priv(JSObject *module)
+     {
+         return static_cast<GjsModule *>(JS_GetPrivate(module));
+     }
+ 
+     /* Creates a JS module object. Use instead of the class's constructor */
+     static JSObject *
+@@ -62,74 +59,74 @@ class GjsModule {
+         return module;
+     }
+ 
+     /* Defines the empty module as a property on the importer */
+     bool
+     define_import(JSContext       *cx,
+                   JS::HandleObject module,
+                   JS::HandleObject importer,
+                   JS::HandleId     name)
+     {
+         if (!JS_DefinePropertyById(cx, importer, name, module,
+                                    GJS_MODULE_PROP_FLAGS & ~JSPROP_PERMANENT)) {
+             gjs_debug(GJS_DEBUG_IMPORTER, "Failed to define '%s' in importer",
+                       m_name);
+             return false;
+         }
+ 
+         return true;
+     }
+ 
+     /* Carries out the actual execution of the module code */
+     bool
+     evaluate_import(JSContext       *cx,
+                     JS::HandleObject module,
+                     const char      *script,
+                     size_t           script_len,
+                     const char      *filename,
                      int              line_number)
      {
          JS::CompileOptions options(cx);
@@ -94,6 +256,33 @@ index cc6657a..4b8bd40 100644
              return false;
  
          gjs_schedule_gc_if_needed(cx);
+ 
+         gjs_debug(GJS_DEBUG_IMPORTER, "Importing module %s succeeded", m_name);
+ 
+         return true;
+     }
+ 
+     /* Loads JS code from a file and imports it */
+     bool
+     import_file(JSContext       *cx,
+                 JS::HandleObject module,
+                 GFile           *file)
+     {
+         GError *error = nullptr;
+         char *unowned_script;
+         size_t script_len = 0;
+         int start_line_number = 1;
+ 
+         if (!(g_file_load_contents(file, nullptr, &unowned_script, &script_len,
+                                    nullptr, &error))) {
+             gjs_throw_g_error(cx, error);
+             return false;
+         }
+ 
+         GjsAutoChar script = unowned_script;  /* steals ownership */
+         g_assert(script != nullptr);
+ 
+         const char *stripped_script =
 -- 
-1.8.3.1
+2.17.1
 
