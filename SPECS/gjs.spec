@@ -3,7 +3,7 @@
 %global gtk3_version 3.20
 
 Name:          gjs
-Version:       1.52.3
+Version:       1.52.5
 Release:       1%{?dist}
 Summary:       Javascript Bindings for GNOME
 
@@ -103,6 +103,11 @@ find %{buildroot} -name '*.la' -exec rm -f {} ';'
 %{_datadir}/installed-tests
 
 %changelog
+* Mon Jan 21 2019 Ray Strode <rstrode@redhat.com> - 1.52.5-1
+- Update to 1.52.5
+- Fixes delayed garbage collection problem
+  Related: #1667994
+
 * Tue May 08 2018 Kalev Lember <klember@redhat.com> - 1.52.3-1
 - Update to 1.52.3
 - Switch to building against system mozjs52
