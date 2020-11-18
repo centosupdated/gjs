@@ -5,7 +5,7 @@
 
 Name:          gjs
 Version:       1.56.2
-Release:       4%{?dist}
+Release:       5%{?dist}
 Summary:       Javascript Bindings for GNOME
 
 # The following files contain code from Mozilla which
@@ -17,6 +17,7 @@ URL:           https://wiki.gnome.org/Projects/Gjs
 Source0:       https://download.gnome.org/sources/%{name}/1.56/%{name}-%{version}.tar.xz
 
 Patch0:        0001-gi-Include-missing-glib-bits.patch
+Patch1:        fix-undefined-property-warning.patch
 
 BuildRequires: cairo-gobject-devel
 BuildRequires: chrpath
@@ -101,6 +102,10 @@ find %{buildroot} -name '*.la' -exec rm -f {} ';'
 %{_datadir}/installed-tests
 
 %changelog
+* Tue Nov 17 2020 Florian Müllner <fmuellner@redhat.co> - 1.56.2-5
+- Fix undefined property warnings
+  Related: #1845660
+
 * Tue Feb 18 2020 Kalev Lember <klember@redhat.com> - 1.56.2-4
 - Rebuild for mozjs60 s390x fixes
 - Related: #1803824
