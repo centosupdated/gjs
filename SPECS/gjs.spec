@@ -19,8 +19,8 @@
 %endif
 
 Name:           gjs
-Version:        1.68.3
-Release:        2%{?dist}
+Version:        1.68.4
+Release:        1%{?dist}
 Summary:        Javascript Bindings for GNOME
 
 # The following files contain code from Mozilla which
@@ -270,7 +270,7 @@ PYTHONPATH=tests/lib %{__python3} jit-test/jit_test.py -s -t 1800 --no-progress 
 popd
 %endif
 
-%{shrink:xvfb-run -s "-screen 0 1600x1200x24" %meson_test}
+%{shrink:xvfb-run -s "-screen 0 1600x1200x24" %meson_test --timeout-multiplier=5}
 
 %files
 %license COPYING
@@ -295,6 +295,11 @@ popd
 %{_datadir}/installed-tests/
 
 %changelog
+* Thu Nov 04 2021 Florian Müllner <fmuellner@redhat.com> - 1.68.4-1
+- Update to 1.68.4
+- Increate test timeouts to make it more reliable on armv7
+Resolves: #2005774
+
 * Wed Aug 18 2021 Carlos O'Donell <codonell@redhat.com> - 1.68.3-2
 - Rebuilt for libffi 3.4.2 SONAME transition. Related: rhbz#1891914
 
