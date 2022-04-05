@@ -19,7 +19,7 @@
 %endif
 
 Name:           gjs
-Version:        1.68.4
+Version:        1.68.5
 Release:        1%{?dist}
 Summary:        Javascript Bindings for GNOME
 
@@ -295,6 +295,10 @@ popd
 %{_datadir}/installed-tests/
 
 %changelog
+* Tue Feb 22 2022 Florian Müllner <fmuellner@redhat.com> - 1.68.5-1
+- Update to 1.68.5
+Resolves: #2054085
+
 * Thu Nov 04 2021 Florian Müllner <fmuellner@redhat.com> - 1.68.4-1
 - Update to 1.68.4
 - Increate test timeouts to make it more reliable on armv7
