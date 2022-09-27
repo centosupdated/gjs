@@ -19,7 +19,7 @@
 %endif
 
 Name:           gjs
-Version:        1.68.5
+Version:        1.68.6
 Release:        1%{?dist}
 Summary:        Javascript Bindings for GNOME
 
@@ -295,6 +295,10 @@ popd
 %{_datadir}/installed-tests/
 
 %changelog
+* Tue Apr 05 2022 Florian Müllner <fmuellner@redhat.com> - 1.68.6-1
+- Update to 1.68.6
+Resolves: #2066167
+
 * Tue Feb 22 2022 Florian Müllner <fmuellner@redhat.com> - 1.68.5-1
 - Update to 1.68.5
 Resolves: #2054085
