@@ -20,7 +20,7 @@
 
 Name:           gjs
 Version:        1.68.6
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        Javascript Bindings for GNOME
 
 # The following files contain code from Mozilla which
@@ -68,7 +68,10 @@ Patch30:        FixSharedArray.diff
 # https://bugzilla.mozilla.org/show_bug.cgi?id=1663863
 Patch31:        0002-D89554-autoconf1.diff
 Patch32:        0003-D94538-autoconf2.diff
+
 %endif
+
+Patch40:        0001-gobject-Guard-against-null-JS-wrapper-in-set-get-pro.patch
 
 BuildRequires:  cairo-gobject-devel
 BuildRequires:  dbus-daemon
@@ -184,6 +187,8 @@ rm -rf modules/zlib
 popd
 %endif
 
+%patch40 -p1
+
 %build
 %if 0%{?bundled_mozjs}
 pushd firefox-%{mozjs_version}/js/src
@@ -295,6 +300,10 @@ popd
 %{_datadir}/installed-tests/
 
 %changelog
+* Wed Feb 15 2023 Florian Müllner <fmuellner@redhat.com> - 1.68.6-2
+- Guard against invalid gobject property access
+Resolves: #2170044
+
 * Tue Apr 05 2022 Florian Müllner <fmuellner@redhat.com> - 1.68.6-1
 - Update to 1.68.6
 Resolves: #2066167
